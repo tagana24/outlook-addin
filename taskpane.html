@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>送信前アドレス確認</title>
+  <script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700&family=JetBrains+Mono:wght@400;600&display=swap');
+
+    :root {
+      --bg: #0f0f13;
+      --surface: #16161d;
+      --surface2: #1e1e2a;
+      --border: #2a2a3d;
+      --border-glow: #3d3d5c;
+      --accent: #5b5fef;
+      --accent-bright: #7c7fff;
+      --accent-glow: rgba(91, 95, 239, 0.25);
+      --danger: #ef5b5b;
+      --danger-glow: rgba(239, 91, 91, 0.2);
+      --success: #5bef8a;
+      --text-primary: #e8e8f0;
+      --text-secondary: #8888aa;
+      --text-muted: #55556a;
+      --to-color: #7c7fff;
+      --cc-color: #5bd4ef;
+      --bcc-color: #ef8f5b;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text-primary);
+      font-family: 'Noto Sans JP', sans-serif;
+      font-size: 13px;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ── Header ── */
+    .header {
+      padding: 18px 20px 14px;
+      border-bottom: 1px solid var(--border);
+      background: linear-gradient(180deg, #1a1a24 0%, var(--bg) 100%);
+    }
+
+    .header-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .shield-icon {
+      width: 28px;
+      height: 28px;
+      background: var(--accent-glow);
+      border: 1px solid var(--accent);
+      border-radius: 7px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      flex-shrink: 0;
+    }
+
+    .header h1 {
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      color: var(--text-primary);
+    }
+
+    .header-subtitle {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 2px;
+      letter-spacing: 0.02em;
+    }
+
+    /* ── Main content ── */
+    .main {
+      flex: 1;
+      padding: 16px 20px;
+      overflow-y: auto;
+    }
+
+    /* ── Subject section ── */
+    .subject-block {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 14px;
+      margin-bottom: 16px;
+    }
+
+    .subject-label {
+      font-size: 10px;
+      font-weight: 500;
+      letter-spacing: 0.1em;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+
+    .subject-text {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-primary);
+      line-height: 1.4;
+      word-break: break-all;
+    }
+
+    .subject-text.empty {
+      color: var(--text-muted);
+      font-style: italic;
+    }
+
+    /* ── Recipients section ── */
+    .recipients-section {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .recipient-group {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      transition: border-color 0.2s;
+    }
+
+    .recipient-group:hover {
+      border-color: var(--border-glow);
+    }
+
+    .group-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface2);
+    }
+
+    .group-badge {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      padding: 2px 7px;
+      border-radius: 4px;
+      flex-shrink: 0;
+    }
+
+    .badge-to   { background: rgba(124,127,255,0.15); color: var(--to-color);  border: 1px solid rgba(124,127,255,0.3); }
+    .badge-cc   { background: rgba(91,212,239,0.12);  color: var(--cc-color);  border: 1px solid rgba(91,212,239,0.25); }
+    .badge-bcc  { background: rgba(239,143,91,0.12);  color: var(--bcc-color); border: 1px solid rgba(239,143,91,0.25); }
+
+    .group-count {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-left: auto;
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .group-body {
+      padding: 10px 12px;
+    }
+
+    .email-list {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .email-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      padding: 5px 8px;
+      border-radius: 5px;
+      background: rgba(255,255,255,0.02);
+      transition: background 0.15s;
+    }
+
+    .email-item:hover {
+      background: rgba(255,255,255,0.04);
+    }
+
+    .email-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      margin-top: 5px;
+      flex-shrink: 0;
+    }
+
+    .dot-to  { background: var(--to-color); }
+    .dot-cc  { background: var(--cc-color); }
+    .dot-bcc { background: var(--bcc-color); }
+
+    .email-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .email-display-name {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .email-address {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      color: var(--text-secondary);
+      word-break: break-all;
+      margin-top: 1px;
+    }
+
+    .empty-group {
+      font-size: 12px;
+      color: var(--text-muted);
+      font-style: italic;
+      padding: 2px 0;
+    }
+
+    /* ── Warning box ── */
+    .warning-box {
+      display: none;
+      background: rgba(239,91,91,0.07);
+      border: 1px solid rgba(239,91,91,0.3);
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-bottom: 14px;
+      font-size: 12px;
+      color: var(--danger);
+      line-height: 1.5;
+    }
+
+    .warning-box.show { display: flex; gap: 8px; align-items: flex-start; }
+    .warning-icon { font-size: 14px; flex-shrink: 0; }
+
+    /* ── Stats bar ── */
+    .stats-bar {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .stat-chip {
+      flex: 1;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 7px 10px;
+      text-align: center;
+    }
+
+    .stat-num {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 18px;
+      font-weight: 600;
+      line-height: 1;
+    }
+
+    .stat-label {
+      font-size: 10px;
+      color: var(--text-muted);
+      margin-top: 2px;
+      letter-spacing: 0.05em;
+    }
+
+    .num-to  { color: var(--to-color); }
+    .num-cc  { color: var(--cc-color); }
+    .num-bcc { color: var(--bcc-color); }
+
+    /* ── Actions ── */
+    .actions {
+      padding: 14px 20px 20px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      background: var(--bg);
+    }
+
+    .btn {
+      width: 100%;
+      padding: 12px 16px;
+      border-radius: 8px;
+      border: none;
+      font-family: 'Noto Sans JP', sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: all 0.2s;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .btn-send {
+      background: var(--accent);
+      color: #fff;
+      box-shadow: 0 0 20px var(--accent-glow);
+    }
+
+    .btn-send:hover:not(:disabled) {
+      background: var(--accent-bright);
+      box-shadow: 0 0 30px rgba(91, 95, 239, 0.4);
+      transform: translateY(-1px);
+    }
+
+    .btn-send:active:not(:disabled) {
+      transform: translateY(0);
+    }
+
+    .btn-cancel {
+      background: transparent;
+      color: var(--text-secondary);
+      border: 1px solid var(--border);
+    }
+
+    .btn-cancel:hover {
+      background: rgba(255,255,255,0.03);
+      color: var(--text-primary);
+      border-color: var(--border-glow);
+    }
+
+    .btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    /* ── Loading state ── */
+    .loading-state {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      flex: 1;
+      gap: 14px;
+      color: var(--text-muted);
+      font-size: 13px;
+    }
+
+    .spinner {
+      width: 32px;
+      height: 32px;
+      border: 2px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* ── Sent state ── */
+    .sent-state {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      flex: 1;
+      gap: 14px;
+      padding: 20px;
+    }
+
+    .sent-icon {
+      width: 52px;
+      height: 52px;
+      background: rgba(91,239,138,0.12);
+      border: 1px solid rgba(91,239,138,0.3);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+    }
+
+    .sent-text {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--success);
+    }
+
+    .sent-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      text-align: center;
+      line-height: 1.5;
+    }
+  </style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-title">
+    <div class="shield-icon">🛡️</div>
+    <div>
+      <h1>送信前アドレス確認</h1>
+      <div class="header-subtitle">誤送信防止チェック</div>
+    </div>
+  </div>
+</div>
+
+<!-- Loading -->
+<div class="loading-state" id="loadingState">
+  <div class="spinner"></div>
+  <span>宛先情報を読み込み中…</span>
+</div>
+
+<!-- Main content -->
+<div class="main" id="mainContent" style="display:none;">
+
+  <div class="subject-block">
+    <div class="subject-label">件名</div>
+    <div class="subject-text" id="subjectText">（読み込み中）</div>
+  </div>
+
+  <div class="stats-bar">
+    <div class="stat-chip">
+      <div class="stat-num num-to" id="toCount">0</div>
+      <div class="stat-label">TO</div>
+    </div>
+    <div class="stat-chip">
+      <div class="stat-num num-cc" id="ccCount">0</div>
+      <div class="stat-label">CC</div>
+    </div>
+    <div class="stat-chip">
+      <div class="stat-num num-bcc" id="bccCount">0</div>
+      <div class="stat-label">BCC</div>
+    </div>
+    <div class="stat-chip">
+      <div class="stat-num" style="color:var(--text-secondary)" id="totalCount">0</div>
+      <div class="stat-label">合計</div>
+    </div>
+  </div>
+
+  <div class="warning-box" id="warningBox">
+    <span class="warning-icon">⚠️</span>
+    <span id="warningText"></span>
+  </div>
+
+  <div class="recipients-section">
+
+    <!-- TO -->
+    <div class="recipient-group" id="toGroup">
+      <div class="group-header">
+        <span class="group-badge badge-to">TO</span>
+        <span style="font-size:11px;color:var(--text-muted);">送信先</span>
+        <span class="group-count" id="toGroupCount">0件</span>
+      </div>
+      <div class="group-body">
+        <div class="email-list" id="toList"></div>
+      </div>
+    </div>
+
+    <!-- CC -->
+    <div class="recipient-group" id="ccGroup">
+      <div class="group-header">
+        <span class="group-badge badge-cc">CC</span>
+        <span style="font-size:11px;color:var(--text-muted);">参照</span>
+        <span class="group-count" id="ccGroupCount">0件</span>
+      </div>
+      <div class="group-body">
+        <div class="email-list" id="ccList"></div>
+      </div>
+    </div>
+
+    <!-- BCC -->
+    <div class="recipient-group" id="bccGroup">
+      <div class="group-header">
+        <span class="group-badge badge-bcc">BCC</span>
+        <span style="font-size:11px;color:var(--text-muted);">非公開参照</span>
+        <span class="group-count" id="bccGroupCount">0件</span>
+      </div>
+      <div class="group-body">
+        <div class="email-list" id="bccList"></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- Sent state -->
+<div class="sent-state" id="sentState">
+  <div class="sent-icon">✉️</div>
+  <div class="sent-text">送信完了</div>
+  <div class="sent-sub">メールが正常に送信されました。<br/>このパネルを閉じてください。</div>
+</div>
+
+<!-- Actions -->
+<div class="actions" id="actionsBar" style="display:none;">
+  <button class="btn btn-send" id="sendBtn" onclick="confirmSend()">
+    ✈️ &nbsp;この宛先に送信する
+  </button>
+  <button class="btn btn-cancel" onclick="cancelSend()">
+    ✕ &nbsp;キャンセル（編集に戻る）
+  </button>
+</div>
+
+<script>
+/* ─────────────────────────────────────────
+   Office.js 初期化
+───────────────────────────────────────── */
+Office.onReady(async (info) => {
+  if (info.host === Office.HostType.Outlook) {
+    await loadRecipients();
+  }
+});
+
+/* ─────────────────────────────────────────
+   宛先の読み込み
+───────────────────────────────────────── */
+async function loadRecipients() {
+  const item = Office.context.mailbox.item;
+
+  try {
+    const [subject, toRecips, ccRecips, bccRecips] = await Promise.all([
+      getSubject(item),
+      getRecipients(item.to),
+      getRecipients(item.cc),
+      getRecipients(item.bcc),
+    ]);
+
+    renderUI(subject, toRecips, ccRecips, bccRecips);
+
+  } catch (err) {
+    showError('宛先情報の取得に失敗しました: ' + err.message);
+  }
+}
+
+function getSubject(item) {
+  return new Promise((resolve) => {
+    item.subject.getAsync((result) => {
+      resolve(result.status === Office.AsyncResultStatus.Succeeded ? result.value : '');
+    });
+  });
+}
+
+function getRecipients(recipientField) {
+  return new Promise((resolve) => {
+    if (!recipientField) { resolve([]); return; }
+    recipientField.getAsync((result) => {
+      if (result.status === Office.AsyncResultStatus.Succeeded) {
+        resolve(result.value || []);
+      } else {
+        resolve([]);
+      }
+    });
+  });
+}
+
+/* ─────────────────────────────────────────
+   UI レンダリング
+───────────────────────────────────────── */
+function renderUI(subject, toList, ccList, bccList) {
+  // 件名
+  const subjectEl = document.getElementById('subjectText');
+  if (subject && subject.trim()) {
+    subjectEl.textContent = subject;
+  } else {
+    subjectEl.textContent = '（件名なし）';
+    subjectEl.classList.add('empty');
+  }
+
+  // 各リストを描画
+  renderEmailList('toList', 'toGroupCount', toList, 'to');
+  renderEmailList('ccList', 'ccGroupCount', ccList, 'cc');
+  renderEmailList('bccList', 'bccGroupCount', bccList, 'bcc');
+
+  // カウント
+  const total = toList.length + ccList.length + bccList.length;
+  document.getElementById('toCount').textContent    = toList.length;
+  document.getElementById('ccCount').textContent    = ccList.length;
+  document.getElementById('bccCount').textContent   = bccList.length;
+  document.getElementById('totalCount').textContent = total;
+
+  // 警告チェック
+  checkWarnings(subject, toList, ccList, bccList, total);
+
+  // 表示切り替え
+  document.getElementById('loadingState').style.display  = 'none';
+  document.getElementById('mainContent').style.display   = 'block';
+  document.getElementById('actionsBar').style.display    = 'flex';
+}
+
+function renderEmailList(listId, countId, recipients, type) {
+  const list = document.getElementById(listId);
+  const countEl = document.getElementById(countId);
+
+  countEl.textContent = recipients.length + '件';
+
+  if (recipients.length === 0) {
+    list.innerHTML = '<div class="empty-group">宛先なし</div>';
+    return;
+  }
+
+  list.innerHTML = recipients.map(r => {
+    const name = r.displayName || '';
+    const email = r.emailAddress || '';
+    const showName = name && name !== email;
+    return `
+      <div class="email-item">
+        <div class="email-dot dot-${type}"></div>
+        <div class="email-info">
+          ${showName ? `<div class="email-display-name">${escapeHtml(name)}</div>` : ''}
+          <div class="email-address">${escapeHtml(email)}</div>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+/* ─────────────────────────────────────────
+   警告チェック
+───────────────────────────────────────── */
+function checkWarnings(subject, toList, ccList, bccList, total) {
+  const warnings = [];
+
+  if (total === 0) {
+    warnings.push('宛先が設定されていません。');
+  }
+
+  if (!subject || !subject.trim()) {
+    warnings.push('件名が入力されていません。');
+  }
+
+  // 外部ドメイン検出（簡易）
+  const allEmails = [...toList, ...ccList, ...bccList].map(r => r.emailAddress || '');
+  const domains = allEmails.map(e => e.split('@')[1]).filter(Boolean);
+  const uniqueDomains = [...new Set(domains)];
+  if (uniqueDomains.length > 1) {
+    warnings.push(`複数のドメイン（${uniqueDomains.join(', ')}）が含まれています。外部への送信にご注意ください。`);
+  }
+
+  if (ccList.length > 5) {
+    warnings.push(`CC に ${ccList.length} 名が設定されています。意図した宛先か確認してください。`);
+  }
+
+  if (bccList.length > 0) {
+    warnings.push(`BCC に ${bccList.length} 名が設定されています。`);
+  }
+
+  if (warnings.length > 0) {
+    const box = document.getElementById('warningBox');
+    document.getElementById('warningText').innerHTML = warnings.join('<br/>');
+    box.classList.add('show');
+  }
+}
+
+/* ─────────────────────────────────────────
+   送信 / キャンセル
+───────────────────────────────────────── */
+function confirmSend() {
+  const btn = document.getElementById('sendBtn');
+  btn.disabled = true;
+  btn.textContent = '送信中…';
+
+  // SendItemAsync で実際に送信
+  Office.context.mailbox.item.saveAsync({ coercionType: Office.CoercionType.Html }, (saveResult) => {
+    if (saveResult.status !== Office.AsyncResultStatus.Succeeded) {
+      btn.disabled = false;
+      btn.innerHTML = '✈️ &nbsp;この宛先に送信する';
+      showError('保存に失敗しました。再度お試しください。');
+      return;
+    }
+
+    // Office.context.mailbox.item.sendAsync が利用可能な場合（Mailbox 1.8+）
+    if (Office.context.mailbox.item.sendAsync) {
+      Office.context.mailbox.item.sendAsync((sendResult) => {
+        if (sendResult.status === Office.AsyncResultStatus.Succeeded) {
+          showSentState();
+        } else {
+          btn.disabled = false;
+          btn.innerHTML = '✈️ &nbsp;この宛先に送信する';
+          showError('送信に失敗しました: ' + (sendResult.error?.message || '不明なエラー'));
+        }
+      });
+    } else {
+      // フォールバック: 作業ウィンドウを閉じる（OnMessageSend イベント連携時）
+      Office.context.ui.closeContainer();
+    }
+  });
+}
+
+function cancelSend() {
+  // 作業ウィンドウを閉じて編集画面に戻る
+  try {
+    Office.context.ui.closeContainer();
+  } catch {
+    window.close();
+  }
+}
+
+/* ─────────────────────────────────────────
+   送信完了表示
+───────────────────────────────────────── */
+function showSentState() {
+  document.getElementById('mainContent').style.display = 'none';
+  document.getElementById('actionsBar').style.display  = 'none';
+  document.getElementById('sentState').style.display   = 'flex';
+}
+
+/* ─────────────────────────────────────────
+   エラー表示
+───────────────────────────────────────── */
+function showError(msg) {
+  const box = document.getElementById('warningBox');
+  document.getElementById('warningText').innerHTML = '⚠️ ' + escapeHtml(msg);
+  box.classList.add('show');
+}
+
+/* ─────────────────────────────────────────
+   ユーティリティ
+───────────────────────────────────────── */
+function escapeHtml(str) {
+  return String(str)
+    .replace(/&/g,'&amp;')
+    .replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;')
+    .replace(/"/g,'&quot;');
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8"/>
+  <script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
+  <script>
+  /**
+   * commands.html — イベントベース アクティブ化ハンドラ
+   *
+   * OnMessageSend イベントをフックし、作業ウィンドウ（taskpane.html）を
+   * ダイアログとして開いて確認後に送信または中止します。
+   *
+   * ※ SmartAlerts (Mailbox 1.12+) が利用できる場合は、
+   *   OnMessageSend → event.completed({ allowEvent: false }) で
+   *   ダイアログを呼び出す構成が推奨されます。
+   */
+  Office.onReady(() => {
+    // グローバルに関数を登録（マニフェストの FunctionName から呼ばれる）
+    window.onMessageSendHandler = onMessageSendHandler;
+  });
+
+  /**
+   * OnMessageSend イベントハンドラ
+   * @param {Office.AddinCommands.Event} event
+   */
+  function onMessageSendHandler(event) {
+    // ダイアログを開いてユーザーに確認させる
+    // ダイアログからのメッセージを受け取り、送信を許可 or 拒否する
+    const dialogUrl = Office.context.mailbox.diagnostics.hostName === 'OutlookWebApp'
+      ? window.location.origin + '/dialog.html'
+      : window.location.origin + '/dialog.html';
+
+    Office.context.ui.displayDialogAsync(
+      dialogUrl,
+      { height: 70, width: 35, displayInIframe: true },
+      (asyncResult) => {
+        if (asyncResult.status === Office.AsyncResultStatus.Failed) {
+          // ダイアログを開けなかった場合は送信を許可（フォールバック）
+          event.completed({ allowEvent: true });
+          return;
+        }
+
+        const dialog = asyncResult.value;
+
+        dialog.addEventHandler(Office.EventType.DialogMessageReceived, (args) => {
+          dialog.close();
+          if (args.message === 'send') {
+            event.completed({ allowEvent: true });  // 送信を許可
+          } else {
+            // 送信をキャンセルし、ユーザーにメッセージを表示
+            event.completed({
+              allowEvent: false,
+              errorMessage: '送信をキャンセルしました。宛先を再度ご確認ください。'
+            });
+          }
+        });
+
+        dialog.addEventHandler(Office.EventType.DialogEventReceived, (args) => {
+          // ダイアログが閉じられた場合（×ボタンなど）はキャンセル扱い
+          if (args.error === 12006) {
+            event.completed({
+              allowEvent: false,
+              errorMessage: '送信をキャンセルしました。'
+            });
+          }
+        });
+      }
+    );
+  }
+  </script>
+</head>
+<body></body>
+</html>
